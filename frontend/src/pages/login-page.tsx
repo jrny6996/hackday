@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { setStoredToken } from '../lib/auth'
+
+export function LoginPage() {
+  const apiBase = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [status, setStatus] = useState('')
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setStatus('Logging in...')
+
+    try {
+      const response = await fetch(`${apiBase}/api/users/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.detail ?? 'Login failed')
+
+      setStoredToken(payload.access_token)
+      navigate('/dashboard')
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Unexpected error')
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>Welcome back</CardTitle>
+          <CardDescription>Sign in with your account credentials.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className="space-y-4" onSubmit={onSubmit}>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </div>
+            <Button className="w-full" type="submit">
+              Login
+            </Button>
+          </form>
+          {status && <p className="mt-4 text-sm text-slate-300">{status}</p>}
+          <p className="mt-4 text-sm text-slate-400">
+            Need an account?{' '}
+            <Link className="text-slate-100 underline" to="/register">
+              Register
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    </main>
+  )
+}
